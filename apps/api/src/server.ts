@@ -18,6 +18,7 @@ declare module "fastify" {
 export function buildServer(): FastifyInstance {
   const app = Fastify({
     logger: false,
+    trustProxy: true,
     bodyLimit: 1024 * 1024, // 1 MB hard cap at transport; we truncate to 256KB when storing
   });
 

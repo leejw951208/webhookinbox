@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import { randomUUID } from "node:crypto";
 import {
   createEndpoint,
@@ -25,10 +26,13 @@ function ensureSession(req: any, reply: any): string {
 }
 
 export async function endpointRoutes(app: FastifyInstance) {
-  app.post("/api/endpoints", async (req, reply) => {
-    const sid = ensureSession(req, reply);
-    const dto = await createEndpoint(sid);
-    return reply.code(201).send(dto);
+  await app.register(async (scoped) => {
+    await scoped.register(rateLimit, { max: 10, timeWindow: "1 minute" });
+    scoped.post("/api/endpoints", async (req, reply) => {
+      const sid = ensureSession(req, reply);
+      const dto = await createEndpoint(sid);
+      return reply.code(201).send(dto);
+    });
   });
 
   app.get("/api/endpoints", async (req, reply) => {
