@@ -33,6 +33,12 @@ export async function getEndpointByToken(token: string) {
   });
 }
 
+export async function getEndpointMeta(token: string): Promise<EndpointDTO | null> {
+  const e = await prisma.endpoint.findUnique({ where: { token } });
+  if (!e || e.expiresAt.getTime() <= Date.now()) return null;
+  return toDTO(e);
+}
+
 export async function listEndpointsBySession(ownerSession: string): Promise<EndpointDTO[]> {
   const rows = await prisma.endpoint.findMany({
     where: { ownerSession, expiresAt: { gt: new Date() } },

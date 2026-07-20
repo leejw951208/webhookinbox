@@ -67,6 +67,15 @@ export async function saveRequest(input: SaveRequestInput): Promise<RequestDTO> 
   return toDTO(row);
 }
 
+export async function listRequests(endpointId: string): Promise<RequestDTO[]> {
+  const rows = await prisma.request.findMany({
+    where: { endpointId },
+    orderBy: { receivedAt: "desc" },
+    take: MAX_REQUESTS_PER_ENDPOINT,
+  });
+  return rows.map(toDTO);
+}
+
 function toDTO(r: {
   id: string; method: string; path: string; query: unknown; headers: unknown;
   body: string | null; bodyTruncated: boolean; contentType: string | null;

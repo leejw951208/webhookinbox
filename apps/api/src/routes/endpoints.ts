@@ -2,8 +2,11 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import {
   createEndpoint,
+  getEndpointByToken,
+  getEndpointMeta,
   listEndpointsBySession,
 } from "../repos/endpoint-repo.js";
+import { listRequests } from "../repos/request-repo.js";
 
 const COOKIE = "owner_session";
 
@@ -32,5 +35,21 @@ export async function endpointRoutes(app: FastifyInstance) {
     const sid = req.cookies?.[COOKIE];
     if (!sid) return reply.send([]);
     return reply.send(await listEndpointsBySession(sid));
+  });
+
+  app.get("/api/endpoints/:token", async (req, reply) => {
+    const { token } = req.params as { token: string };
+    const meta = await getEndpointMeta(token);
+    if (!meta) return reply.code(410).send({ error: "gone" });
+    return reply.send(meta);
+  });
+
+  app.get("/api/endpoints/:token/requests", async (req, reply) => {
+    const { token } = req.params as { token: string };
+    const endpoint = await getEndpointByToken(token);
+    if (!endpoint || endpoint.expiresAt.getTime() <= Date.now()) {
+      return reply.code(410).send({ error: "gone" });
+    }
+    return reply.send(await listRequests(endpoint.id));
   });
 }
