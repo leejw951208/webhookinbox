@@ -60,3 +60,9 @@ pnpm test        # runs @whi/api and @whi/web test suites
 `apps/web` intentionally pins `typescript: ^6.0.3` because the current Next.js tooling is not yet compatible with TypeScript 7. `apps/api` uses `typescript: ^7.0.2`. Do not "fix" this mismatch by unifying versions across the workspace — it's deliberate.
 
 `apps/web/next-env.d.ts` is generated automatically by `next dev` / `next build` and is gitignored. On a fresh clone, run a build (`pnpm --filter @whi/web exec next build`) or start `next dev` once before running a bare `tsc` against `apps/web`, otherwise type-checking will fail due to the missing generated file.
+
+## Deployment notes (post-MVP)
+
+- `trustProxy: true` is currently unconditional in the API server config. Before deploying off localhost, env-gate it or set it to a specific hop count — otherwise a spoofed `X-Forwarded-For` header can bypass the create-endpoint rate limit and forge `sourceIp` on captured requests.
+- The `owner_session` cookie is set with `SameSite=Lax` and no `Secure` flag, which is fine for local HTTP dev. Cross-registrable-domain production deployments (e.g. web app and API on different domains) need `SameSite=None; Secure` instead.
+- Only endpoint creation is rate-limited. Ingest (`/e/:token`) has no rate limit — this is an accepted gap for the MVP, not an oversight.
