@@ -1,0 +1,29 @@
+# 개발용 스택. DB(PostgreSQL)만 도커로 띄운다.
+# api·web 은 호스트에서 직접 실행한다(pnpm dev / make dev-up). 전체 스택(docker-compose.yml)과 분리.
+#
+# 실행: make dev-up   (종료: make dev-down / 데이터삭제: make dev-reset)
+#
+# 기존 루트 .env.development 가 호스트 dev 플로우(DATABASE_URL=...localhost:5432...)를 그대로 구동한다.
+name: whi-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: whi-dev-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: whi
+      POSTGRES_PASSWORD: whi
+      POSTGRES_DB: whi
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - whi-dev-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whi"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  whi-dev-db-data:

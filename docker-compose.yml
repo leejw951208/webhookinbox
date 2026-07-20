@@ -1,14 +1,73 @@
+# 전체 스택(postgres·api·web)을 도커로 로컬 실행한다. 앱은 이 파일에서 직접 빌드한다(로컬 실행 전제,
+# 외부 이미지 레지스트리·터널 없음). 개발 중 앱을 호스트에서 띄우고 싶다면 docker-compose.dev.yml(DB만) 사용.
+#
+# 실행: make prod-up   →  브라우저 http://localhost:3000
+name: whi
+
 services:
-  db:
+  postgres:
     image: postgres:16-alpine
-    container_name: whi-db
+    container_name: whi-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: whi
       POSTGRES_PASSWORD: whi
       POSTGRES_DB: whi
-    ports:
-      - "5432:5432"
+    # 공개 포트 없음. api 는 내부 도커 네트워크로만 접근한다.
     volumes:
-      - whi-db-data:/var/lib/postgresql/data
+      - whi-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whi -d whi"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    container_name: whi-api
+    restart: unless-stopped
+    # 로컬 실행이므로 비밀 아닌 기본값을 인라인한다(비밀이 생기면 env_file 로 분리).
+    environment:
+      DATABASE_URL: postgresql://whi:whi@postgres:5432/whi?schema=public
+      API_PORT: "4000"
+      PUBLIC_BASE_URL: http://localhost:4000
+      WEB_ORIGIN: http://localhost:3000
+      ENDPOINT_TTL_HOURS: "48"
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_API_BASE: http://localhost:4000
+    container_name: whi-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
 volumes:
-  whi-db-data:
+  whi-postgres-data:

@@ -25,17 +25,27 @@ WEB_ORIGIN=http://localhost:3000
 ENDPOINT_TTL_HOURS=48
 ```
 
-Bring up Postgres and run migrations:
+There are two ways to run the stack locally:
+
+### 1. Local development (DB in Docker, apps on the host)
+
+`docker-compose.dev.yml` brings up Postgres only; `web`/`api` run on the host with hot reload.
 
 ```bash
 make dev-up
 ```
 
-Start both apps in dev mode:
+This brings up `whi-dev-db` on `localhost:5432`, runs Prisma migrations (`db:migrate`, loading `.env.development`), then starts both apps with `pnpm -r --parallel dev`. Ctrl-C to stop the apps, then `make dev-down` to stop the DB container (`make dev-reset` to also drop its data).
+
+### 2. Full Docker stack (postgres + api + web all containerized)
+
+`docker-compose.yml` builds the root `Dockerfile`'s `api`/`web` targets and runs everything in containers — no host Node process, no `.env.development` needed.
 
 ```bash
-pnpm dev
+make prod-up
 ```
+
+Migrations run automatically on API container startup (`prisma migrate deploy` before `node dist/index.js`). Open `http://localhost:3000` in the browser. `NEXT_PUBLIC_API_BASE` is baked into the `web` image at build time (`http://localhost:4000`, since the browser talks to the API via its published host port, not the internal Docker network). `make prod-down` to stop; `make prod-logs` / `make prod-ps` to inspect.
 
 ## Ports
 
