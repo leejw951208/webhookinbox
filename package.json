@@ -1,0 +1,12 @@
+{
+  "name": "webhookinbox",
+  "private": true,
+  "packageManager": "pnpm@10.34.3",
+  "engines": { "node": ">=20 <21" },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @whi/api db:migrate"
+  }
+}
