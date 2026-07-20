@@ -15,4 +15,8 @@ describe("generateToken", () => {
     const set = new Set(Array.from({ length: 5000 }, () => generateToken()));
     expect(set.size).toBe(5000);
   });
+
+  it("throws for length < 8", () => {
+    expect(() => generateToken(7)).toThrow("token length must be >= 8");
+  });
 });
