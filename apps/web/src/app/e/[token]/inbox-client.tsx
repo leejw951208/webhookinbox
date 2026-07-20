@@ -11,14 +11,24 @@ export default function InboxClient({ token }: { token: string }) {
 
   useEffect(() => {
     getEndpoint(token).then(setEp).catch(() => setGone(true));
-    getRequests(token).then(setRequests).catch(() => setGone(true));
+    getRequests(token)
+      .then((rows) =>
+        setRequests((prev) => {
+          const byId = new Map<string, RequestDTO>();
+          for (const r of [...prev, ...rows]) byId.set(r.id, r); // prev = any SSE items already arrived
+          return Array.from(byId.values())
+            .sort((a, b) => (a.receivedAt < b.receivedAt ? 1 : a.receivedAt > b.receivedAt ? -1 : 0))
+            .slice(0, 100);
+        }),
+      )
+      .catch(() => setGone(true));
   }, [token]);
 
   useEffect(() => {
     const es = new EventSource(streamUrl(token), { withCredentials: true });
     es.onmessage = (evt) => {
       const dto = JSON.parse(evt.data) as RequestDTO;
-      setRequests((prev) => [dto, ...prev].slice(0, 100));
+      setRequests((prev) => (prev.some((r) => r.id === dto.id) ? prev : [dto, ...prev].slice(0, 100)));
     };
     es.onerror = () => { /* EventSource auto-reconnects */ };
     return () => es.close();

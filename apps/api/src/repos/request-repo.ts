@@ -56,7 +56,7 @@ export async function saveRequest(input: SaveRequestInput): Promise<RequestDTO> 
   // Rollover: delete anything older than the newest N.
   const survivors = await prisma.request.findMany({
     where: { endpointId: input.endpointId },
-    orderBy: { receivedAt: "desc" },
+    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
     take: MAX_REQUESTS_PER_ENDPOINT,
     select: { id: true },
   });
@@ -70,7 +70,7 @@ export async function saveRequest(input: SaveRequestInput): Promise<RequestDTO> 
 export async function listRequests(endpointId: string): Promise<RequestDTO[]> {
   const rows = await prisma.request.findMany({
     where: { endpointId },
-    orderBy: { receivedAt: "desc" },
+    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
     take: MAX_REQUESTS_PER_ENDPOINT,
   });
   return rows.map(toDTO);

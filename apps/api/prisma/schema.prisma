@@ -20,18 +20,18 @@ model Endpoint {
 }
 
 model Request {
-  id          String   @id @default(cuid())
-  endpoint    Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
-  endpointId  String
-  method      String
-  path        String
-  query       Json
-  headers     Json
-  body        String?
-  bodyTruncated Boolean @default(false)
-  contentType String?
-  sourceIp    String?
-  receivedAt  DateTime @default(now())
+  id            String   @id @default(cuid())
+  endpoint      Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  endpointId    String
+  method        String
+  path          String
+  query         Json
+  headers       Json
+  body          String?
+  bodyTruncated Boolean  @default(false)
+  contentType   String?
+  sourceIp      String?
+  receivedAt    DateTime @default(now())
 
   @@index([endpointId, receivedAt])
 }
