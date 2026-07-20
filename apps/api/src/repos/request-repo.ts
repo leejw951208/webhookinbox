@@ -33,7 +33,7 @@ export function truncateBody(raw: string | null): { body: string | null; truncat
   if (buf.length <= MAX_BODY_BYTES) return { body: raw, truncated: false };
   let end = MAX_BODY_BYTES;
   // If we cut mid-character, walk back off any UTF-8 continuation bytes (0b10xxxxxx).
-  while (end > 0 && (buf[end] & 0xc0) === 0x80) end--;
+  while (end > 0 && (buf[end]! & 0xc0) === 0x80) end--;
   return { body: buf.subarray(0, end).toString("utf8"), truncated: true };
 }
 
