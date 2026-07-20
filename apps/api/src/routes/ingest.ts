@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getEndpointByToken } from "../repos/endpoint-repo.js";
-import { saveRequest, type RequestDTO } from "../repos/request-repo.js";
+import { saveRequest } from "../repos/request-repo.js";
 
 function subPath(req: FastifyRequest, token: string): string {
   // req.url is like "/e/<token>/hook?x=1" — strip the "/e/<token>" prefix and the query.
@@ -29,11 +29,7 @@ async function handle(app: FastifyInstance, req: FastifyRequest, reply: FastifyR
     sourceIp: req.ip ?? null,
   });
 
-  // Task 8 will broadcast `saved` over SSE here. `broadcastRequest` is decorated
-  // in Task 8; cast locally instead of a global module augmentation for now.
-  const broadcast = (app as { broadcastRequest?: (token: string, dto: RequestDTO) => void })
-    .broadcastRequest;
-  broadcast?.(token, saved);
+  app.broadcastRequest(token, saved);
 
   return reply.code(200).send({ ok: true });
 }
