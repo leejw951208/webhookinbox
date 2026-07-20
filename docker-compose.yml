@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: whi-db
+    environment:
+      POSTGRES_USER: whi
+      POSTGRES_PASSWORD: whi
+      POSTGRES_DB: whi
+    ports:
+      - "5432:5432"
+    volumes:
+      - whi-db-data:/var/lib/postgresql/data
+volumes:
+  whi-db-data:
