@@ -29,10 +29,12 @@ export interface RequestDTO {
 
 export function truncateBody(raw: string | null): { body: string | null; truncated: boolean } {
   if (raw == null) return { body: null, truncated: false };
-  if (Buffer.byteLength(raw) <= MAX_BODY_BYTES) return { body: raw, truncated: false };
-  // Trim by bytes; slice on a safe boundary.
-  const buf = Buffer.from(raw).subarray(0, MAX_BODY_BYTES);
-  return { body: buf.toString("utf8"), truncated: true };
+  const buf = Buffer.from(raw, "utf8");
+  if (buf.length <= MAX_BODY_BYTES) return { body: raw, truncated: false };
+  let end = MAX_BODY_BYTES;
+  // If we cut mid-character, walk back off any UTF-8 continuation bytes (0b10xxxxxx).
+  while (end > 0 && (buf[end] & 0xc0) === 0x80) end--;
+  return { body: buf.subarray(0, end).toString("utf8"), truncated: true };
 }
 
 export async function saveRequest(input: SaveRequestInput): Promise<RequestDTO> {

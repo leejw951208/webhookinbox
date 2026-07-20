@@ -27,6 +27,12 @@ describe("truncateBody", () => {
   it("keeps small bodies intact", () => {
     expect(truncateBody("hi")).toEqual({ body: "hi", truncated: false });
   });
+  it("backs off to a UTF-8 character boundary when the cut lands mid-character", () => {
+    const big = "a".repeat(MAX_BODY_BYTES - 1) + "\u{1F600}".repeat(10); // 😀 is 4 bytes
+    const r = truncateBody(big);
+    expect(r.truncated).toBe(true);
+    expect(Buffer.byteLength(r.body!)).toBeLessThanOrEqual(MAX_BODY_BYTES);
+  });
 });
 
 describe("saveRequest rollover", () => {
